@@ -158,7 +158,7 @@ function cards(){
   const q=$('query').value.toLowerCase(),sort=$('sort').selectedIndex;
   let results=subset().filter(r=>[r.name,r.language,category(r),label(r)].join(' ').toLowerCase().includes(q));
   results.sort((a,b)=>sort===1?a.name.localeCompare(b.name,'de'):sort===2?sum(series(b.name,30))-sum(series(a.name,30)):new Date(b.pushed_at)-new Date(a.pushed_at));
-  $('matches').textContent=results.length+' Projekte';
+  $('matches').textContent=results.length+(results.length===1?' Projekt':' Projekte');
   $('cards').innerHTML=results.map(r=>`<button data-name="${r.name}" class="card">
    <div class="row">${icon(r)}${badge(r)}</div><h3>${favorites.has(r.name)?'★ ':''}${r.name}</h3>
    <div class="pair">${category(r)} · ${r.language||'–'}</div>
