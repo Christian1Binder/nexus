@@ -58,12 +58,16 @@ function subset(){
   return repos.filter(r=>group===cats[0]||group===category(r)||(group===cats[1]&&favorites.has(r.name))||(group===cats[2]&&status(r)[0]==='draft')||(group===cats[3]&&r.has_pages));
 }
 const route=()=>['#statistik','#apps'].includes(location.hash)?location.hash:'#netzwerk';
+let showSelection=false;
+function focusDetail(){
+  $('detail').scrollIntoView({block:'nearest',behavior:quality.value==='off'?'instant':'smooth'});
+}
 function choose(name){
   if(!project(name))return;
   selected=name;
   if(!subset().includes(project(name)))group=cats[0];
   page=Math.floor(subset().indexOf(project(name))/6);
-  if(route()!=='#netzwerk')location.hash='netzwerk';
+  if(route()!=='#netzwerk'){showSelection=true;location.hash='netzwerk';}
   else render();
 }
 function render(){
@@ -102,8 +106,9 @@ function render(){
 const row=(k,v)=>`<div class="row"><span>${k}</span><b>${v}</b></div>`;
 const sum=a=>a.reduce((s,n)=>s+n,0);
 function series(name,n){
-  const axis=days(n);
-  return axis.map(d=>launches.filter(a=>(!name||a[0]===name)&&a[1]===d).length);
+  const axis=days(n), counts=new Map();
+  for(const [app,d] of launches)if(!name||app===name)counts.set(d,(counts.get(d)||0)+1);
+  return axis.map(d=>counts.get(d)||0);
 }
 function chart(values,axis,caption,unit,partial=false){
   const max=Math.max(1,...values),dx=378/(values.length-1);
@@ -146,7 +151,7 @@ function detail(r){
   <div class="actions"><a class="primary" id="launch" target="_blank" rel="noopener" href="${link||gh}">${link?(draft?'Vorschau':'App öffnen'):'Zum Repository'} ${svg('open')}</a>
   ${link?`<a href="${gh}" class="icon" aria-label="GitHub-Repository" title="GitHub-Repository" target="_blank" rel="noopener">${svg('code')}</a>`:''}</div>`;
   $('star').onclick=()=>{if(fav)favorites.delete(r.name);else favorites.add(r.name);write('favorites',[...favorites]);render();notify(fav?'Favorit entfernt':'Als Favorit gespeichert')};
-  if(link)$('launch').onclick=()=>{launches=read('launches',launches).filter(a=>a[1]>=days(90)[0]);launches.push([r.name,day(new Date())]);write('launches',launches);setTimeout(render,100)};
+  if(link)$('launch').onclick=()=>{const oldest=days(90)[0];launches=read('launches',launches).filter(a=>a[1]>=oldest);launches.push([r.name,day(new Date())]);write('launches',launches);setTimeout(render,100)};
   loadHistory(r);
 }
 function cards(){
@@ -180,7 +185,7 @@ document.querySelector('main').addEventListener('click',e=>{
  if(!target)return;
  const fromNetwork=route()==='#netzwerk';
  choose(target.dataset.name);
- if(fromNetwork&&innerWidth<=940)$('detail').scrollIntoView({block:'nearest',behavior:quality.value==='off'?'instant':'smooth'});
+ if(fromNetwork&&innerWidth<=940)focusDetail();
  else if(fromNetwork)document.querySelector('.node.active')?.focus({preventScroll:true});
 });
 const edit=$('editProject');
@@ -200,6 +205,7 @@ $('flag').onchange=e=>{
   if(e.target.value)flags.set(edit.value,e.target.value);else flags.delete(edit.value);
   write('flags',[...flags]);render();
 };
+prefs.addEventListener('close',render);
 for(const el of prefs.querySelectorAll('.close'))el.onclick=()=>prefs.close();
 document.onkeydown=e=>{
   if(prefs.open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;
@@ -209,7 +215,14 @@ document.onkeydown=e=>{
     if(e.key==='ArrowLeft')$('prev').click();
   }
 };
-window.onhashchange=()=>{render();window.scrollTo(0,0)};
+window.onhashchange=()=>{
+  render();window.scrollTo(0,0);
+  if(showSelection&&route()==='#netzwerk'&&innerWidth<=940)focusDetail();
+  showSelection=false;
+};
+document.querySelector('nav').addEventListener('click',e=>{
+  if(e.target.hash==='#apps'&&route()!=='#apps')$('query').value='';
+});
 let compact=innerWidth<=680?0:innerWidth<=1180?1:2;
 window.addEventListener('resize',()=>{const v=innerWidth<=680?0:innerWidth<=1180?1:2;if(v!==compact){compact=v;render()}});
 window.addEventListener('storage',e=>{if(e.key==='nexus.1.launches'){launches=read('launches',[]);render()}});

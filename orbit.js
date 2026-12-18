@@ -14,7 +14,7 @@ function makeOrbit(canvas){
   function resize(){
     const a=canvas.getBoundingClientRect();
     w=a.width;h=a.height;
-    if(!w||!h)return;
+    if(!w||!h){cancelAnimationFrame(timer);return;}
     dpr=Math.min(devicePixelRatio,quality==='high'?2:quality==='eco'?1:1.55);
     canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
     cx=w/2;cy=h/2;
@@ -22,7 +22,9 @@ function makeOrbit(canvas){
     links=Array.from(stage.querySelectorAll('.orb'),(el,i)=>{
       const b=el.getBoundingClientRect();
       let x=b.x-a.x+b.width/2,y=b.y-a.y+b.height/2;
-      const dx=x-cx,dy=y-cy,L=Math.hypot(dx,dy),k=(i%2?1:-1)*.17;
+      const dx=x-cx,dy=y-cy,L=Math.hypot(dx,dy);
+      // Route the left cables below the horizontal labels.
+      const k=innerWidth>1180&&dx<0?(Math.abs(dy)<h*.12?-.27:dy>0?.30:-.30):(i%2?1:-1)*.17;
       return {x,y,X:cx+dx*r*.88/L,Y:cy+dy*r*.88/L,mx:cx+dx*.6+dy*k,my:cy+dy*.6-dx*k,active:el.parentNode.classList.contains('active')};
     });
     frame();start();
@@ -34,7 +36,7 @@ function makeOrbit(canvas){
     ctx.strokeStyle=g;
     for(let i=0;i<n;i++){
       const f=sin(i*4.2+t*.14);
-      ctx.beginPath();ctx.lineWidth=i%8?.56:1.2;ctx.globalAlpha=i%9?.21:.46;
+      ctx.beginPath();ctx.lineWidth=i%8?.56:1.2;ctx.globalAlpha=i%9?.31:.62;
       for(let j=0;j<=110;j++)ctx.lineTo(w*j/110,band(j/110,f));
       ctx.stroke();
     }
@@ -78,11 +80,11 @@ function makeOrbit(canvas){
     ['#593aff','#368fff','#9361ff','#922bfe','#275fff','#68dfff'].forEach((v,i)=>grad.addColorStop(i/5,v));
     ctx.strokeStyle=grad;
     // Rotate rings around an inclined axis. z controls perspective and depth.
-    const count=Math.floor(85*level),segments=quality==='high'?200:136;
+    const count=Math.floor(94*level),segments=quality==='high'?200:136;
     for(let i=0;i<count;i++){
       const p=i*2.39996, a=t*.22+p,ca=cos(a),sa=sin(a),tilt=.25+.55*sin(.46*t+p*3);
-      const ct=cos(tilt),st=sin(tilt),s=radius*(1+.066*sin(t*.4+p));
-      ctx.globalAlpha=(i%9===0?.68:.26)/level;
+      const ct=cos(tilt),st=sin(tilt),s=radius*(1+.084*sin(t*.4+p));
+      ctx.globalAlpha=(i%9===0?.72:.32)/level;
       ctx.lineWidth=i%13===0?1.38:.64;
       ctx.beginPath();
       for(let j=0;j<=segments;j++){
@@ -95,11 +97,11 @@ function makeOrbit(canvas){
     }
     for(let i=0;i<Math.floor(1260*level);i++){
       const [a,b,c,d]=sparks[i],q=a*tau+t*(.09+.13*c),dist=radius*(.72+b*.52+.088*cos(q*4-t+3*d)),x=cos(q)*dist,y=sin(q)*dist;
-      const power=(.56+.44*sin(22*d+2*t))*c;
+      const power=(.63+.37*sin(22*d+2*t))*c;
       ctx.globalAlpha=.16+power*.8;ctx.fillStyle=i%3?'#bca9ff':'#72faff';
       const size=.6+1.9*power;
       ctx.fillRect(x,y,size,size);
-      if(i%27===0){flare(x,y,r*.084,'#817aff');flare(x,y,3,'#ffffff')}
+      if(i%21===0){flare(x,y,r*.084,'#817aff');flare(x,y,3,'#ffffff')}
     }
     ctx.restore();ctx.globalAlpha=1;
   }
